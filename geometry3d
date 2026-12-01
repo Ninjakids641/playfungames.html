@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>3D Dash</title>
+<style>
+  body { margin:0; overflow:hidden; background:black; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* === BASIC THREE.JS SETUP === */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(0, 2, 5);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+/* === PLAYER CUBE === */
+const playerGeo = new THREE.BoxGeometry(1,1,1);
+const playerMat = new THREE.MeshStandardMaterial({color:0x00ffcc});
+const player = new THREE.Mesh(playerGeo, playerMat);
+player.position.set(0,1,0);
+scene.add(player);
+
+/* === LIGHT === */
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5,10,5);
+scene.add(light);
+
+/* === FLOOR === */
+const floorGeo = new THREE.BoxGeometry(20,1,200);
+const floorMat = new THREE.MeshStandardMaterial({color:0x222222});
+const floor = new THREE.Mesh(floorGeo, floorMat);
+floor.position.set(0,-0.5,-100);
+scene.add(floor);
+
+/* === OBSTACLES === */
+let obstacles = [];
+function spawnObstacle(zPos) {
+  const geo = new THREE.ConeGeometry(1,2,4);
+  const mat = new THREE.MeshStandardMaterial({color:0xff0000});
+  const spike = new THREE.Mesh(geo, mat);
+  spike.position.set(0,1,zPos);
+  scene.add(spike);
+  obstacles.push(spike);
+}
+for (let i=0; i<20; i++) spawnObstacle(-10 - i*10);
+
+/* === GAME VARIABLES === */
+let speed = 0.2;
+let jumpVelocity = 0;
+let gravity = -0.01;
+let isGrounded = true;
+
+/* === INPUT === */
+window.addEventListener("keydown", () => {
+  if (isGrounded) {
+    jumpVelocity = 0.25;
+    isGrounded = false;
+  }
+});
+
+/* === COLLISION CHECK === */
+function checkCollision() {
+  for (let o of obstacles) {
+    if (Math.abs(player.position.z - o.position.z) < 1.2 &&
+        Math.abs(player.position.y - o.position.y) < 1.2) {
+      resetGame();
+    }
+  }
+}
+
+/* === RESET === */
+function resetGame() {
+  player.position.set(0,1,0);
+  jumpVelocity = 0;
+  isGrounded = true;
+}
+
+/* === GAME LOOP === */
+function animate() {
+  requestAnimationFrame(animate);
+
+  // Auto-run forward
+  player.position.z -= speed;
+
+  // Jump physics
+  player.position.y += jumpVelocity;
+  jumpVelocity += gravity;
+
+  if (player.position.y <= 1) {
+    player.position.y = 1;
+    isGrounded = true;
+  }
+
+  checkCollision();
+  renderer.render(scene, camera);
+}
+animate();
+
+/* === RESIZE === */
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
