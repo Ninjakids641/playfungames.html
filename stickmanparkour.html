@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WASD Movement Game</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #222;
+        }
+        #player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: lime;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="player"></div>
+
+<script>
+class Player {
+    constructor() {
+        this.el = document.getElementById("player");
+        this.x = 100;
+        this.y = 100;
+        this.speed = 4;
+
+        this.keys = {
+            w: false,
+            a: false,
+            s: false,
+            d: false
+        };
+
+        window.addEventListener("keydown", (e) => this.keyDown(e));
+        window.addEventListener("keyup", (e) => this.keyUp(e));
+
+        this.update();
+    }
+
+    keyDown(e) {
+        if (e.key === "w") this.keys.w = true;
+        if (e.key === "a") this.keys.a = true;
+        if (e.key === "s") this.keys.s = true;
+        if (e.key === "d") this.keys.d = true;
+    }
+
+    keyUp(e) {
+        if (e.key === "w") this.keys.w = false;
+        if (e.key === "a") this.keys.a = false;
+        if (e.key === "s") this.keys.s = false;
+        if (e.key === "d") this.keys.d = false;
+    }
+
+    move() {
+        if (this.keys.w) this.y -= this.speed;
+        if (this.keys.s) this.y += this.speed;
+        if (this.keys.a) this.x -= this.speed;
+        if (this.keys.d) this.x += this.speed;
+    }
+
+    draw() {
+        this.el.style.left = this.x + "px";
+        this.el.style.top = this.y + "px";
+    }
+
+    update() {
+        this.move();
+        this.draw();
+        requestAnimationFrame(() => this.update());
+    }
+}
+
+const player = new Player();
+</script>
+
+</body>
+</html>
