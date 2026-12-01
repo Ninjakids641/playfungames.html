@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>3D Flappy Bird</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #87CEEB; }
+  #score {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    font-size: 32px;
+    color: white;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px black;
+  }
+</style>
+</head>
+<body>
+<div id="score">0</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Bird
+const birdGeo = new THREE.BoxGeometry(1,1,1);
+const birdMat = new THREE.MeshBasicMaterial({color: 0xff0000});
+const bird = new THREE.Mesh(birdGeo, birdMat);
+scene.add(bird);
+bird.position.x = -5;
+
+// Pipes
+let pipes = [];
+function createPipe(xPos) {
+  const gap = 3;
+  const height = Math.random()*4 + 2;
+
+  const topGeo = new THREE.BoxGeometry(2, 10, 2);
+  const botGeo = new THREE.BoxGeometry(2, 10, 2);
+  const mat = new THREE.MeshBasicMaterial({color: 0x00ff00});
+
+  const topPipe = new THREE.Mesh(topGeo, mat);
+  const botPipe = new THREE.Mesh(botGeo, mat);
+
+  topPipe.position.set(xPos, height + gap, 0);
+  botPipe.position.set(xPos, height - 10, 0);
+
+  scene.add(topPipe);
+  scene.add(botPipe);
+
+  pipes.push({top: topPipe, bot: botPipe});
+}
+for (let i=0; i<5; i++) createPipe(i*10 + 10);
+
+camera.position.z = 15;
+
+let velocity = 0;
+let score = 0;
+
+function flap() {
+  velocity = 0.2;
+}
+window.addEventListener("mousedown", flap);
+window.addEventListener("keydown", flap);
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  velocity -= 0.01;
+  bird.position.y += velocity;
+
+  pipes.forEach(pipe => {
+    pipe.top.position.x -= 0.1;
+    pipe.bot.position.x -= 0.1;
+
+    if (pipe.top.position.x < -15) {
+      pipe.top.position.x = 25;
+      pipe.bot.position.x = 25;
+      score++;
+      document.getElementById("score").innerText = score;
+    }
+
+    const bx = bird.position.x;
+    const by = bird.position.y;
+
+    const px = pipe.top.position.x;
+
+    if (Math.abs(px - bx) < 1.5) {
+      if (by > pipe.top.position.y - 5 || by < pipe.bot.position.y + 5) {
+        alert("Game Over! Score: " + score);
+        window.location.reload();
+      }
+    }
+  });
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
