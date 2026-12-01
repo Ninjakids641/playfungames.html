@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>My HTML Game</title>
+
+<!-- ✅ Inline CSS (replace with your own) -->
+<style>
+    body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+    }
+    canvas {
+        display: block;
+        margin: auto;
+        background: #111;
+    }
+</style>
+</head>
+
+<body>
+<canvas id="game" width="800" height="600"></canvas>
+
+<!-- ✅ Inline JavaScript (paste all your scripts here) -->
+<script>
+// Example game loop — replace with your own code
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let x = 100, y = 100;
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(x, y, 50, 50);
+
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+<!-- ✅ Example base64 image (replace with your own) -->
+<!-- <img src="data:image/png;base64,PASTE_YOUR_IMAGE_DATA_HERE"> -->
+
+</body>
+</html>
