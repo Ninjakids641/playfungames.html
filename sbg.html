@@ -2,136 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Shinjuku Battlegrounds</title>
+<title>Stickman Arena</title>
 <style>
     body {
         margin: 0;
-        background: #111;
-        color: white;
-        font-family: Arial, sans-serif;
         overflow: hidden;
+        font-family: Arial, sans-serif;
+        background: #000;
+        color: white;
     }
-    #gameCanvas {
-        background: url('https://upload.wikimedia.org/wikipedia/commons/6/6f/Shinjuku_Night.jpg');
-        background-size: cover;
-        display: block;
-        margin: 0 auto;
+
+    /* Smash Bros style background */
+    #bg {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+        background: url('https://i.imgur.com/8fKQZQp.jpeg') center/cover no-repeat;
+        filter: brightness(0.7);
     }
-    #hud {
+
+    /* Menu */
+    #menu {
+        position: absolute;
+        top: 20%;
+        width: 100%;
+        text-align: center;
+    }
+    .btn {
+        padding: 15px 30px;
+        margin: 15px;
+        font-size: 24px;
+        background: rgba(0,0,0,0.6);
+        border: 3px solid white;
+        color: white;
+        cursor: pointer;
+    }
+
+    /* Game area */
+    #game {
+        display: none;
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Stickman fighters */
+    .fighter {
+        width: 40px;
+        height: 80px;
+        background: white;
+        position: absolute;
+        bottom: 100px;
+    }
+
+    #player {
+        left: 200px;
+        background: cyan;
+    }
+
+    #enemy {
+        left: 900px;
+        background: red;
+    }
+
+    /* JJK ability projectile */
+    .projectile {
+        width: 15px;
+        height: 15px;
+        background: purple;
+        position: absolute;
+        border-radius: 50%;
+    }
+
+    /* Tutorial */
+    #tutorial {
         position: absolute;
         top: 10px;
         left: 10px;
-        font-size: 20px;
+        background: rgba(0,0,0,0.6);
+        padding: 10px;
+        border: 2px solid white;
+        font-size: 18px;
     }
 </style>
 </head>
 <body>
 
-<div id="hud">Health: <span id="health">100</span></div>
-<canvas id="gameCanvas" width="800" height="500"></canvas>
+<div id="bg"></div>
+
+<!-- MENU -->
+<div id="menu">
+    <h1>Stickman Arena</h1>
+    <button class="btn" onclick="startGame()">Play</button>
+    <button class="btn" onclick="showCharacters()">Characters</button>
+    <button class="btn" onclick="quitGame()">Quit</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+    <div id="tutorial">
+        Movement: Arrow Keys<br>
+        Attack: Z (JJK ability)<br>
+        Dash: X<br>
+    </div>
+
+    <div id="player" class="fighter"></div>
+    <div id="enemy" class="fighter"></div>
+</div>
 
 <script>
-// Canvas setup
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+let gameRunning = false;
+let player = { x: 200, y: 400, speed: 10 };
+let enemy = { x: 900, y: 400 };
+let projectiles = [];
 
-// Player
-const player = {
-    x: 400,
-    y: 250,
-    size: 20,
-    speed: 4,
-    health: 100
-};
-
-// Enemy list
-let enemies = [];
-function spawnEnemy() {
-    enemies.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        size: 20,
-        speed: 1 + Math.random() * 2
-    });
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    gameRunning = true;
 }
 
-// Controls
-let keys = {};
-document.addEventListener("keydown", e => keys[e.key] = true);
-document.addEventListener("keyup", e => keys[e.key] = false);
-
-// Movement
-function movePlayer() {
-    if (keys["ArrowUp"]) player.y -= player.speed;
-    if (keys["ArrowDown"]) player.y += player.speed;
-    if (keys["ArrowLeft"]) player.x -= player.speed;
-    if (keys["ArrowRight"]) player.x += player.speed;
-
-    // Boundaries
-    player.x = Math.max(0, Math.min(canvas.width, player.x));
-    player.y = Math.max(0, Math.min(canvas.height, player.y));
+function showCharacters() {
+    alert("Characters: Gojo (cyan), Sukuna (red). Abilities: Purple Orb (Z), Dash (X).");
 }
 
-// Enemy movement
-function moveEnemies() {
-    enemies.forEach(enemy => {
-        const dx = player.x - enemy.x;
-        const dy = player.y - enemy.y;
-        const dist = Math.hypot(dx, dy);
+function quitGame() {
+    alert("Quit selected.");
+}
 
-        enemy.x += (dx / dist) * enemy.speed;
-        enemy.y += (dy / dist) * enemy.speed;
+document.addEventListener("keydown", (e) => {
+    if (!gameRunning) return;
 
-        // Collision
-        if (dist < player.size + enemy.size) {
-            player.health -= 0.5;
-            document.getElementById("health").textContent = Math.floor(player.health);
+    const playerEl = document.getElementById("player");
+
+    if (e.key === "ArrowLeft") player.x -= player.speed;
+    if (e.key === "ArrowRight") player.x += player.speed;
+    if (e.key === "ArrowUp") player.y -= player.speed;
+    if (e.key === "ArrowDown") player.y += player.speed;
+
+    // Dash (JJK ability)
+    if (e.key === "x" || e.key === "X") player.x += 50;
+
+    // Attack (JJK ability)
+    if (e.key === "z" || e.key === "Z") {
+        spawnProjectile(player.x + 40, player.y + 30);
+    }
+
+    playerEl.style.left = player.x + "px";
+    playerEl.style.bottom = player.y + "px";
+});
+
+function spawnProjectile(x, y) {
+    const game = document.getElementById("game");
+    const orb = document.createElement("div");
+    orb.classList.add("projectile");
+    orb.style.left = x + "px";
+    orb.style.bottom = y + "px";
+    game.appendChild(orb);
+
+    projectiles.push({ el: orb, x: x });
+}
+
+function gameLoop() {
+    if (!gameRunning) return;
+
+    const enemyEl = document.getElementById("enemy");
+
+    projectiles.forEach((p, index) => {
+        p.x += 15;
+        p.el.style.left = p.x + "px";
+
+        // Collision detection
+        if (p.x > enemy.x && p.x < enemy.x + 40) {
+            enemyEl.style.background = "yellow";
+            setTimeout(() => enemyEl.style.background = "red", 200);
+        }
+
+        // Remove projectile off-screen
+        if (p.x > window.innerWidth) {
+            p.el.remove();
+            projectiles.splice(index, 1);
         }
     });
-}
-
-// Draw player
-function drawPlayer() {
-    ctx.fillStyle = "cyan";
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
-    ctx.fill();
-}
-
-// Draw enemies
-function drawEnemies() {
-    ctx.fillStyle = "red";
-    enemies.forEach(enemy => {
-        ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI * 2);
-        ctx.fill();
-    });
-}
-
-// Game loop
-function gameLoop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    movePlayer();
-    moveEnemies();
-
-    drawPlayer();
-    drawEnemies();
-
-    if (player.health <= 0) {
-        ctx.fillStyle = "white";
-        ctx.font = "40px Arial";
-        ctx.fillText("GAME OVER — Shinjuku Falls", 200, 250);
-        return;
-    }
 
     requestAnimationFrame(gameLoop);
 }
 
-// Spawn enemies over time
-setInterval(spawnEnemy, 1500);
-
-// Start game
 gameLoop();
 </script>
 
