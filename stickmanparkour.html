@@ -1,25 +1,83 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>WASD Movement Game</title>
+    <title>3D Stickman Game</title>
     <style>
         body {
             margin: 0;
             overflow: hidden;
             background: #222;
         }
+
+        /* 3D stickman container */
         #player {
             position: absolute;
             width: 40px;
-            height: 40px;
-            background: lime;
-            border-radius: 5px;
+            height: 100px;
+            transform-style: preserve-3d;
         }
+
+        /* Head */
+        .head {
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translateZ(10px);
+        }
+
+        /* Body */
+        .body {
+            width: 8px;
+            height: 50px;
+            background: #fff;
+            position: absolute;
+            top: 40px;
+            left: 16px;
+            transform: translateZ(5px);
+        }
+
+        /* Arms */
+        .arm {
+            width: 8px;
+            height: 40px;
+            background: #fff;
+            position: absolute;
+            top: 40px;
+            transform-origin: top;
+        }
+
+        .arm.left { left: -10px; transform: rotateZ(-20deg) translateZ(5px); }
+        .arm.right { left: 34px; transform: rotateZ(20deg) translateZ(5px); }
+
+        /* Legs */
+        .leg {
+            width: 8px;
+            height: 45px;
+            background: #fff;
+            position: absolute;
+            top: 85px;
+            transform-origin: top;
+        }
+
+        .leg.left { left: 10px; transform: rotateZ(-10deg) translateZ(5px); }
+        .leg.right { left: 22px; transform: rotateZ(10deg) translateZ(5px); }
     </style>
 </head>
+
 <body>
 
-<div id="player"></div>
+<div id="player">
+    <div class="head"></div>
+    <div class="body"></div>
+    <div class="arm left"></div>
+    <div class="arm right"></div>
+    <div class="leg left"></div>
+    <div class="leg right"></div>
+</div>
 
 <script>
 class Player {
@@ -29,12 +87,7 @@ class Player {
         this.y = 100;
         this.speed = 4;
 
-        this.keys = {
-            w: false,
-            a: false,
-            s: false,
-            d: false
-        };
+        this.keys = { w:false, a:false, s:false, d:false };
 
         window.addEventListener("keydown", (e) => this.keyDown(e));
         window.addEventListener("keyup", (e) => this.keyUp(e));
