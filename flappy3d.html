@@ -2,47 +2,93 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>My HTML Game</title>
-
-<!-- ✅ Inline CSS (replace with your own) -->
+<title>Flappy Bird 3D Style</title>
 <style>
-    body {
-        margin: 0;
-        background: #000;
-        overflow: hidden;
-    }
-    canvas {
-        display: block;
-        margin: auto;
-        background: #111;
-    }
+    body { margin: 0; overflow: hidden; background: #70c5ce; }
+    canvas { display: block; }
 </style>
 </head>
-
 <body>
-<canvas id="game" width="800" height="600"></canvas>
+<canvas id="game"></canvas>
 
-<!-- ✅ Inline JavaScript (paste all your scripts here) -->
+<!-- Three.js loader -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
 <script>
-// Example game loop — replace with your own code
+// --- Renderer ---
 const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+const renderer = new THREE.WebGLRenderer({ canvas });
+renderer.setSize(window.innerWidth, window.innerHeight);
 
-let x = 100, y = 100;
+// --- Scene & Camera ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#70c5ce"); // Flappy Bird sky color
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.z = 12;
+
+// --- Lighting ---
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5, 10, 5);
+scene.add(light);
+
+// --- Bird (original 3D model, styled similarly but not identical) ---
+const birdGeometry = new THREE.SphereGeometry(0.6, 16, 16);
+const birdMaterial = new THREE.MeshStandardMaterial({ color: 0xffd200 });
+const bird = new THREE.Mesh(birdGeometry, birdMaterial);
+bird.position.x = -5;
+scene.add(bird);
+
+// --- Pipes ---
+function createPipe(x, gapY) {
+    const pipeMaterial = new THREE.MeshStandardMaterial({ color: 0x00cc00 });
+
+    const topPipe = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 2), pipeMaterial);
+    const bottomPipe = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 2), pipeMaterial);
+
+    topPipe.position.set(x, gapY + 7, 0);
+    bottomPipe.position.set(x, gapY - 7, 0);
+
+    scene.add(topPipe);
+    scene.add(bottomPipe);
+
+    return { topPipe, bottomPipe };
+}
+
+let pipes = [];
+
+function spawnPipe() {
+    const gapY = (Math.random() * 8) - 4;
+    pipes.push(createPipe(18, gapY));
+}
+
+setInterval(spawnPipe, 1800);
+
+// --- Physics ---
+let velocity = 0;
+const gravity = -0.02;
+
+window.addEventListener("keydown", () => {
+    velocity = 0.35; // jump
+});
+
+// --- Game Loop ---
+function update() {
+    velocity += gravity;
+    bird.position.y += velocity;
+
+    pipes.forEach(pipe => {
+        pipe.topPipe.position.x -= 0.12;
+        pipe.bottomPipe.position.x -= 0.12;
+    });
+}
 
 function loop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = "red";
-    ctx.fillRect(x, y, 50, 50);
-
+    update();
+    renderer.render(scene, camera);
     requestAnimationFrame(loop);
 }
+
 loop();
 </script>
-
-<!-- ✅ Example base64 image (replace with your own) -->
-<!-- <img src="data:image/png;base64,PASTE_YOUR_IMAGE_DATA_HERE"> -->
-
 </body>
 </html>
