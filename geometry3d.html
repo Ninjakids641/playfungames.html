@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Catch the Squares!</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background: #222; color: #fff; }
+  #gameArea {
+    width: 600px; height: 400px; background: #333; margin: 20px auto; position: relative;
+    border: 3px solid #555; overflow: hidden;
+  }
+  .square {
+    width: 40px; height: 40px; background: #e91e63; position: absolute; cursor: pointer;
+  }
+  #score, #timer { font-size: 24px; margin: 10px; }
+  #startBtn {
+    padding: 10px 20px; font-size: 20px; cursor: pointer; background: #4caf50; border: none;
+    color: white; border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Catch the Squares!</h1>
+<div id="score">Score: 0</div>
+<div id="timer">Time: 30</div>
+<button id="startBtn">Start Game</button>
+
+<div id="gameArea"></div>
+
+<script>
+let score = 0;
+let timeLeft = 30;
+let gameInterval, timerInterval;
+
+const gameArea = document.getElementById("gameArea");
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+const startBtn = document.getElementById("startBtn");
+
+function randomPos(max) {
+  return Math.floor(Math.random() * (max - 40));
+}
+
+function spawnSquare() {
+  const square = document.createElement("div");
+  square.classList.add("square");
+  square.style.left = randomPos(600) + "px";
+  square.style.top = randomPos(400) + "px";
+
+  square.onclick = () => {
+    score++;
+    scoreDisplay.textContent = "Score: " + score;
+    square.remove();
+  };
+
+  gameArea.appendChild(square);
+
+  setTimeout(() => square.remove(), 1500);
+}
+
+function startGame() {
+  score = 0;
+  timeLeft = 30;
+  scoreDisplay.textContent = "Score: 0";
+  timerDisplay.textContent = "Time: 30";
+
+  clearInterval(gameInterval);
+  clearInterval(timerInterval);
+
+  gameInterval = setInterval(spawnSquare, 700);
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = "Time: " + timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(gameInterval);
+      clearInterval(timerInterval);
+      alert("Time's up! Your score: " + score);
+    }
+  }, 1000);
+}
+
+startBtn.onclick = startGame;
+</script>
+
+</body>
+</html>
