@@ -2,255 +2,119 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>3D Flappy Bird</title>
+<title>Combined Pygame Code</title>
 <style>
-  body { margin: 0; overflow: hidden; font-family: Arial; }
-  #score {
-    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
-    font-size: 40px; color: white; font-weight: bold;
-  }
-  #menu, #pauseScreen {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.6); color: white;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    font-size: 40px; font-weight: bold;
-  }
-  button {
-    padding: 15px 30px; font-size: 24px; margin-top: 20px;
-    cursor: pointer; border-radius: 10px; border: none;
-  }
+    body { font-family: Arial, sans-serif; background:#f4f4f4; padding:20px; }
+    pre { background:#222; color:#eee; padding:20px; overflow:auto; }
 </style>
 </head>
 <body>
 
-<div id="score">0</div>
+<h2>Full Combined Pygame Code</h2>
 
-<div id="menu">
-  3D Flappy Bird<br>
-  <button onclick="startGame()">Start</button>
-</div>
+<pre><code>
+import pygame
+import sys
+import random
 
-<div id="pauseScreen" style="display:none;">
-  Paused<br>
-  <button onclick="resumeGame()">Resume</button>
-</div>
+pygame.init()
+screen = pygame.display.set_mode((400, 600))
+clock = pygame.time.Clock()
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+# -----------------------------
+# Bird Setup + Wing Animation
+# -----------------------------
+bird_frames = [
+    pygame.image.load("bird_up.png").convert_alpha(),
+    pygame.image.load("bird_mid.png").convert_alpha(),
+    pygame.image.load("bird_down.png").convert_alpha()
+]
+bird_index = 0
+bird_surface = bird_frames[bird_index]
+bird_rect = bird_surface.get_rect(center=(100, 300))
 
-// ---------------------------
-// Scene Setup
-// ---------------------------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+wing_animation_timer = pygame.USEREVENT + 1
+pygame.time.set_timer(wing_animation_timer, 120)
 
-const camera = new THREE.PerspectiveCamera(
-  60, window.innerWidth / window.innerHeight, 0.1, 100
-);
-camera.position.set(3, 1.5, 6);
+gravity = 0.25
+bird_movement = 0
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer.domElement);
+# -----------------------------
+# Pipes
+# -----------------------------
+pipe_surface = pygame.image.load("pipe.png").convert_alpha()
+PIPE_GAP = 150
+pipes = []
 
-const light = new THREE.DirectionalLight(0xffffff, 1);
-light.position.set(5, 10, 5);
-scene.add(light);
+def create_pipe():
+    height = random.randint(100, 300)
+    top_pipe = pipe_surface.get_rect(midbottom=(500, height))
+    bottom_pipe = pipe_surface.get_rect(midtop=(500, height + PIPE_GAP))
+    return top_pipe, bottom_pipe
 
-// ---------------------------
-// Bird Model (Original, Non‑copyrighted)
-// ---------------------------
-function createBird() {
-  const bird = new THREE.Group();
+def move_pipes(pipes):
+    for pipe in pipes:
+        pipe.centerx -= 3
+    return pipes
 
-  const body = new THREE.Mesh(
-    new THREE.SphereGeometry(0.4, 16, 16),
-    new THREE.MeshStandardMaterial({ color: 0xffd93b })
-  );
-  bird.add(body);
+def draw_pipes(pipes):
+    for pipe in pipes:
+        screen.blit(pipe_surface, pipe)
 
-  const eyeGeo = new THREE.SphereGeometry(0.12, 12, 12);
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+def check_collision(pipes):
+    for pipe in pipes:
+        if bird_rect.colliderect(pipe):
+            return False
+    if bird_rect.top <= -50 or bird_rect.bottom >= 550:
+        return False
+    return True
 
-  const leftEye = new THREE.Mesh(eyeGeo, whiteMat);
-  leftEye.position.set(0.22, 0.15, 0.35);
-  const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.05), pupilMat);
-  leftPupil.position.set(0.22, 0.15, 0.48);
+# -----------------------------
+# Main Game Loop
+# -----------------------------
+SPAWNPIPE = pygame.USEREVENT
+pygame.time.set_timer(SPAWNPIPE, 1200)
 
-  const rightEye = leftEye.clone();
-  rightEye.position.x = -0.22;
-  const rightPupil = leftPupil.clone();
-  rightPupil.position.x = -0.22;
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
 
-  bird.add(leftEye, leftPupil, rightEye, rightPupil);
+        # Jump
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                bird_movement = -8
 
-  const beak = new THREE.Mesh(
-    new THREE.ConeGeometry(0.15, 0.25, 8),
-    new THREE.MeshStandardMaterial({ color: 0xff7b00 })
-  );
-  beak.rotation.x = Math.PI / 2;
-  beak.position.set(0, -0.05, 0.45);
-  bird.add(beak);
+        # Wing animation
+        if event.type == wing_animation_timer:
+            bird_index = (bird_index + 1) % len(bird_frames)
+            bird_surface = bird_frames[bird_index]
+            bird_rect = bird_surface.get_rect(center=bird_rect.center)
 
-  const wingGeo = new THREE.BoxGeometry(0.6, 0.15, 0.05);
-  const wingMat = new THREE.MeshStandardMaterial({ color: 0xffa000 });
-  const wingLeft = new THREE.Mesh(wingGeo, wingMat);
-  wingLeft.position.set(0.45, 0, 0);
-  const wingRight = wingLeft.clone();
-  wingRight.position.x = -0.45;
+        # Pipe spawn
+        if event.type == SPAWNPIPE:
+            pipes.extend(create_pipe())
 
-  bird.add(wingLeft, wingRight);
+    # Bird physics
+    bird_movement += gravity
+    bird_rect.centery += bird_movement
 
-  return bird;
-}
+    screen.fill((0, 0, 0))
+    screen.blit(bird_surface, bird_rect)
 
-let bird = createBird();
-scene.add(bird);
+    # Pipes
+    pipes = move_pipes(pipes)
+    draw_pipes(pipes)
 
-// ---------------------------
-// Physics
-// ---------------------------
-let velocity = 0;
-const gravity = -0.008;
-const flapStrength = 0.18;
+    # Collision
+    if not check_collision(pipes):
+        running = False
 
-// ---------------------------
-// Pipes
-// ---------------------------
-const pipes = [];
-const scrollSpeed = 0.05;
+    pygame.display.update()
+    clock.tick(60)
+</code></pre>
 
-function createPipePair(xPos) {
-  const gap = 2.2;
-  const offset = (Math.random() - 0.5) * 2;
-
-  const pipeGeo = new THREE.CylinderGeometry(0.6, 0.6, 10, 16);
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
-
-  const topPipe = new THREE.Mesh(pipeGeo, pipeMat);
-  topPipe.position.set(xPos, offset + gap, 0);
-  topPipe.rotation.z = Math.PI;
-
-  const bottomPipe = new THREE.Mesh(pipeGeo, pipeMat);
-  bottomPipe.position.set(xPos, offset - gap, 0);
-
-  return { topPipe, bottomPipe };
-}
-
-function spawnPipe() {
-  const pair = createPipePair(10);
-  scene.add(pair.topPipe, pair.bottomPipe);
-  pipes.push(pair);
-}
-
-// ---------------------------
-// Game State
-// ---------------------------
-let isGameOver = false;
-let isPaused = false;
-let score = 0;
-
-// ---------------------------
-// Input
-// ---------------------------
-window.addEventListener("mousedown", () => {
-  if (!isPaused && !isGameOver) velocity = flapStrength;
-});
-
-window.addEventListener("keydown", (e) => {
-  if (e.key === "p") togglePause();
-});
-
-// ---------------------------
-// Pause / Resume
-// ---------------------------
-function togglePause() {
-  if (isGameOver) return;
-  isPaused = !isPaused;
-  document.getElementById("pauseScreen").style.display = isPaused ? "flex" : "none";
-}
-
-function resumeGame() {
-  isPaused = false;
-  document.getElementById("pauseScreen").style.display = "none";
-}
-
-// ---------------------------
-// Menu Start
-// ---------------------------
-function startGame() {
-  document.getElementById("menu").style.display = "none";
-  spawnPipe();
-  setInterval(spawnPipe, 2000);
-}
-
-// ---------------------------
-// Restart
-// ---------------------------
-function restartGame() {
-  isGameOver = false;
-  score = 0;
-  document.getElementById("score").innerText = score;
-
-  bird.position.set(0, 0, 0);
-  velocity = 0;
-
-  pipes.forEach(p => {
-    scene.remove(p.topPipe);
-    scene.remove(p.bottomPipe);
-  });
-  pipes.length = 0;
-}
-
-// ---------------------------
-// Update Bird
-// ---------------------------
-function updateBird() {
-  velocity += gravity;
-  bird.position.y += velocity;
-  bird.rotation.z = -velocity * 2;
-}
-
-// ---------------------------
-// Update Pipes
-// ---------------------------
-function updatePipes() {
-  pipes.forEach(pair => {
-    pair.topPipe.position.x -= scrollSpeed;
-    pair.bottomPipe.position.x -= scrollSpeed;
-
-    if (pair.topPipe.position.x < -5) {
-      score++;
-      document.getElementById("score").innerText = score;
-    }
-
-    if (Math.abs(bird.position.x - pair.topPipe.position.x) < 0.5) {
-      if (bird.position.y > pair.topPipe.position.y - 1 ||
-          bird.position.y < pair.bottomPipe.position.y + 1) {
-        isGameOver = true;
-        restartGame();
-      }
-    }
-  });
-}
-
-// ---------------------------
-// Main Loop
-// ---------------------------
-function animate() {
-  requestAnimationFrame(animate);
-
-  if (!isPaused && !isGameOver) {
-    updateBird();
-    updatePipes();
-  }
-
-  renderer.render(scene, camera);
-}
-
-animate();
-
-</script>
 </body>
-</html> 
+</html>
