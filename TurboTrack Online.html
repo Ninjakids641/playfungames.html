@@ -27,7 +27,7 @@
         width: 300px;
     }
 
-    #menuBox input, #menuBox button {
+    #menuBox input, #menuBox select, #menuBox button {
         width: 100%;
         margin-top: 10px;
         padding: 10px;
@@ -47,6 +47,12 @@
 
         <label>Car Speed:</label>
         <input type="range" id="carSpeed" min="0.2" max="1" step="0.1" value="0.3">
+
+        <label>Camera View:</label>
+        <select id="cameraMode">
+            <option value="follow">Follow Camera</option>
+            <option value="top">Top‑Down Camera</option>
+        </select>
 
         <button id="startBtn">Start Game</button>
     </div>
@@ -121,6 +127,8 @@ let speed = 0;
 let maxSpeed = 0.3;
 let turnSpeed = 0.04;
 
+let cameraMode = "follow";
+
 let keys = {};
 document.addEventListener("keydown", e => keys[e.key] = true);
 document.addEventListener("keyup", e => keys[e.key] = false);
@@ -133,6 +141,9 @@ document.getElementById("startBtn").onclick = () => {
 
     // Apply speed
     maxSpeed = parseFloat(document.getElementById("carSpeed").value);
+
+    // Apply camera mode
+    cameraMode = document.getElementById("cameraMode").value;
 
     // Hide menu
     document.getElementById("menu").style.display = "none";
@@ -157,11 +168,18 @@ function animate() {
     car.position.x += Math.sin(car.rotation.y) * speed;
     car.position.z += Math.cos(car.rotation.y) * speed;
 
-    // Camera follow
-    camera.position.x = car.position.x - Math.sin(car.rotation.y) * 10;
-    camera.position.z = car.position.z - Math.cos(car.rotation.y) * 10;
-    camera.position.y = car.position.y + 5;
-    camera.lookAt(car.position);
+    // CAMERA MODES
+    if (cameraMode === "follow") {
+        camera.position.x = car.position.x - Math.sin(car.rotation.y) * 10;
+        camera.position.z = car.position.z - Math.cos(car.rotation.y) * 10;
+        camera.position.y = car.position.y + 5;
+        camera.lookAt(car.position);
+    }
+
+    if (cameraMode === "top") {
+        camera.position.set(car.position.x, car.position.y + 30, car.position.z);
+        camera.lookAt(car.position);
+    }
 
     renderer.render(scene, camera);
 }
