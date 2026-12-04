@@ -76,8 +76,25 @@
   let speed = 6;
   let gameRunning = true;
 
-  /* RESET GAME WITHOUT RELOAD */
+  let stripeInterval;
+  let enemyInterval;
+
+  /* START GAME LOOP */
+  function startGame() {
+    gameRunning = true;
+    stripeInterval = setInterval(createStripe, 150);
+    enemyInterval = setInterval(spawnEnemy, 900);
+  }
+
+  /* STOP GAME LOOP */
+  function stopGame() {
+    clearInterval(stripeInterval);
+    clearInterval(enemyInterval);
+  }
+
+  /* INSTANT RESET */
   function resetGame() {
+    stopGame();
     gameRunning = false;
 
     // Remove all enemies and stripes
@@ -87,10 +104,8 @@
     playerX = 175;
     player.style.left = playerX + "px";
 
-    // Restart game after a tiny delay
-    setTimeout(() => {
-      gameRunning = true;
-    }, 200);
+    // Immediately restart
+    startGame();
   }
 
   /* Road stripes */
@@ -119,8 +134,6 @@
 
     moveStripe();
   }
-
-  setInterval(createStripe, 150);
 
   /* Enemy cars */
   function spawnEnemy() {
@@ -159,8 +172,6 @@
     moveEnemy();
   }
 
-  setInterval(spawnEnemy, 900);
-
   /* Player movement */
   document.addEventListener("keydown", (e) => {
     if (!gameRunning) return;
@@ -173,6 +184,9 @@
     }
     player.style.left = playerX + "px";
   });
+
+  /* Start the game initially */
+  startGame();
 </script>
 
 </body>
