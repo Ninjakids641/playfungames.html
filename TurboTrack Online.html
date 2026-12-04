@@ -116,3 +116,72 @@ window.addEventListener("resize", () => {
 
 </body>
 </html>
+<div id="menu">
+    <div id="menuBox">
+        <h1>3D Racing Game</h1>
+
+        <label>Car Color:</label>
+        <input type="color" id="carColor" value="#ff0000">
+
+        <label>Car Speed:</label>
+        <input type="range" id="carSpeed" min="0.2" max="1" step="0.1" value="0.3">
+
+        <button id="startBtn">Start Game</button>
+    </div>
+</div>
+
+<style>
+#menu {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-family: Arial;
+    z-index: 10;
+}
+
+#menuBox {
+    background: #222;
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+    width: 300px;
+}
+
+#menuBox input, #menuBox button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    font-size: 16px;
+}
+</style>
+// MENU LOGIC
+document.getElementById("startBtn").onclick = () => {
+    // Apply car color
+    const color = document.getElementById("carColor").value;
+    body.material.color.set(color);
+
+    // Apply speed
+    maxSpeed = parseFloat(document.getElementById("carSpeed").value);
+
+    // Hide menu
+    document.getElementById("menu").style.display = "none";
+};
+// MENU LOGIC
+document.getElementById("startBtn").onclick = () => {
+    // Apply car color
+    const color = document.getElementById("carColor").value;
+    body.material.color.set(color);
+
+    // Apply speed
+    maxSpeed = parseFloat(document.getElementById("carSpeed").value);
+
+    // Hide menu
+    document.getElementById("menu").style.display = "none";
+};
+const bodyMat = new THREE.MeshStandardMaterial({color: 0xff0000});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
