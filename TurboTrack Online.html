@@ -1,38 +1,69 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Simple Car Game</title>
+  <title>Simple Racing Game</title>
   <style>
     body {
       margin: 0;
       overflow: hidden;
-      background: #222;
+      background: #111;
+      font-family: Arial, sans-serif;
     }
+
     #game {
       width: 400px;
       height: 600px;
-      background: #555;
+      background: #333;
       margin: auto;
       position: relative;
       overflow: hidden;
-      border: 3px solid #fff;
+      border: 4px solid #fff;
+      background-image: linear-gradient(#444 0%, #444 100%);
     }
+
+    /* Road stripes */
+    .stripe {
+      width: 10px;
+      height: 40px;
+      background: #fff;
+      position: absolute;
+      left: 195px;
+      opacity: 0.7;
+    }
+
+    /* Player car */
     .car {
       width: 50px;
       height: 100px;
-      background: red;
+      background: #e60000;
       position: absolute;
       bottom: 20px;
       left: 175px;
-      border-radius: 10px;
+      border-radius: 8px;
+      border: 3px solid #900;
     }
+
+    /* Car details */
+    .car::before {
+      content: "";
+      width: 40px;
+      height: 20px;
+      background: #222;
+      position: absolute;
+      top: 10px;
+      left: 5px;
+      border-radius: 4px;
+    }
+
+    /* Enemy cars */
     .enemy {
       width: 50px;
       height: 100px;
-      background: yellow;
+      background: #ffcc00;
       position: absolute;
       top: -120px;
-      border-radius: 10px;
+      border-radius: 8px;
+      border: 3px solid #aa9900;
     }
   </style>
 </head>
@@ -46,8 +77,31 @@
   const game = document.getElementById("game");
   const player = document.getElementById("player");
   let playerX = 175;
-  let speed = 5;
+  let speed = 6;
 
+  /* Road stripes animation */
+  function createStripe() {
+    const stripe = document.createElement("div");
+    stripe.classList.add("stripe");
+    stripe.style.top = "-40px";
+    game.appendChild(stripe);
+
+    let y = -40;
+    function moveStripe() {
+      y += speed;
+      stripe.style.top = y + "px";
+
+      if (y < 600) {
+        requestAnimationFrame(moveStripe);
+      } else {
+        stripe.remove();
+      }
+    }
+    moveStripe();
+  }
+  setInterval(createStripe, 150);
+
+  /* Enemy cars */
   function spawnEnemy() {
     const enemy = document.createElement("div");
     enemy.classList.add("enemy");
@@ -66,7 +120,7 @@
         enemyY < 600 &&
         Math.abs(parseInt(enemy.style.left) - playerX) < 50
       ) {
-        alert("Game Over!");
+        alert("Crash! Game Over");
         window.location.reload();
       }
 
@@ -80,10 +134,9 @@
     moveEnemy();
   }
 
-  // Spawn enemies every second
-  setInterval(spawnEnemy, 1000);
+  setInterval(spawnEnemy, 900);
 
-  // Move player car
+  /* Player movement */
   document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" && playerX > 0) {
       playerX -= 20;
