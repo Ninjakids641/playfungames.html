@@ -1,199 +1,98 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>PolyTrack HTML Prototype</title>
-<style>
-    body { margin:0; overflow:hidden; background:#87CEEB; }
-    #ui {
-        position:absolute; top:10px; left:10px;
-        font-family:Arial; font-size:20px; color:white;
-        background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;
+  <title>Simple Car Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #222;
     }
-</style>
+    #game {
+      width: 400px;
+      height: 600px;
+      background: #555;
+      margin: auto;
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #fff;
+    }
+    .car {
+      width: 50px;
+      height: 100px;
+      background: red;
+      position: absolute;
+      bottom: 20px;
+      left: 175px;
+      border-radius: 10px;
+    }
+    .enemy {
+      width: 50px;
+      height: 100px;
+      background: yellow;
+      position: absolute;
+      top: -120px;
+      border-radius: 10px;
+    }
+  </style>
 </head>
 <body>
 
-<div id="ui">
-    Time: <span id="timer">0.000</span><br>
-    [1] Straight | [2] Ramp | [3] Curve<br>
-    Click to place pieces — R to rotate — Space to reset car
+<div id="game">
+  <div class="car" id="player"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
 <script>
-// ------------------------------------------------------------
-// BASIC THREE.JS SETUP
-// ------------------------------------------------------------
-let scene = new THREE.Scene();
-let camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
-let renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
+  const game = document.getElementById("game");
+  const player = document.getElementById("player");
+  let playerX = 175;
+  let speed = 5;
 
-camera.position.set(0, 10, 20);
-camera.lookAt(0,0,0);
+  function spawnEnemy() {
+    const enemy = document.createElement("div");
+    enemy.classList.add("enemy");
+    enemy.style.left = Math.floor(Math.random() * 350) + "px";
+    game.appendChild(enemy);
 
-// ------------------------------------------------------------
-// LIGHTING
-// ------------------------------------------------------------
-let light = new THREE.DirectionalLight(0xffffff, 1);
-light.position.set(10,20,10);
-scene.add(light);
+    let enemyY = -100;
 
-// ------------------------------------------------------------
-// LOW-POLY CAR
-// ------------------------------------------------------------
-let car = new THREE.Mesh(
-    new THREE.BoxGeometry(2,1,4),
-    new THREE.MeshLambertMaterial({color:0xff3333})
-);
-car.position.y = 1;
-scene.add(car);
+    function moveEnemy() {
+      enemyY += speed;
+      enemy.style.top = enemyY + "px";
 
-let velocity = new THREE.Vector3();
-let maxSpeed = 0.5;
-let accel = 0.02;
-let steering = 0.04;
+      // Collision detection
+      if (
+        enemyY > 480 &&
+        enemyY < 600 &&
+        Math.abs(parseInt(enemy.style.left) - playerX) < 50
+      ) {
+        alert("Game Over!");
+        window.location.reload();
+      }
 
-// ------------------------------------------------------------
-// TRACK PIECES
-// ------------------------------------------------------------
-let selectedPiece = 0;
-let rotationY = 0;
-
-const pieceTypes = [
-    new THREE.BoxGeometry(10,1,4), // straight
-    new THREE.BoxGeometry(10,1,4), // ramp (we rotate later)
-    new THREE.BoxGeometry(6,1,6)   // curve
-];
-
-function placePiece(x,z) {
-    let mesh = new THREE.Mesh(
-        pieceTypes[selectedPiece],
-        new THREE.MeshLambertMaterial({color:0xdddddd})
-    );
-    mesh.position.set(x,0,z);
-    mesh.rotation.y = rotationY;
-
-    if (selectedPiece === 1) mesh.rotation.x = -Math.PI/6; // ramp tilt
-
-    scene.add(mesh);
-}
-
-// ------------------------------------------------------------
-// TIMER + GHOST
-// ------------------------------------------------------------
-let timer = 0;
-let running = true;
-let timerText = document.getElementById("timer");
-
-let ghostPositions = [];
-let ghostMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2,1,4),
-    new THREE.MeshLambertMaterial({color:0x00ffff, transparent:true, opacity:0.4})
-);
-ghostMesh.visible = false;
-scene.add(ghostMesh);
-
-let replayIndex = 0;
-let recording = true;
-
-// ------------------------------------------------------------
-// INPUT HANDLING
-// ------------------------------------------------------------
-window.addEventListener("keydown", e => {
-    if (e.key === "1") selectedPiece = 0;
-    if (e.key === "2") selectedPiece = 1;
-    if (e.key === "3") selectedPiece = 2;
-
-    if (e.key === "r") rotationY += Math.PI/2;
-
-    if (e.key === " ") resetCar();
-});
-
-window.addEventListener("mousedown", e => {
-    let mouse = new THREE.Vector2(
-        (e.clientX / innerWidth) * 2 - 1,
-        -(e.clientY / innerHeight) * 2 + 1
-    );
-
-    let ray = new THREE.Raycaster();
-    ray.setFromCamera(mouse, camera);
-
-    let plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
-    let point = new THREE.Vector3();
-    ray.ray.intersectPlane(plane, point);
-
-    let gx = Math.round(point.x / 2) * 2;
-    let gz = Math.round(point.z / 2) * 2;
-
-    placePiece(gx, gz);
-});
-
-// ------------------------------------------------------------
-// RESET CAR
-// ------------------------------------------------------------
-function resetCar() {
-    car.position.set(0,1,0);
-    car.rotation.set(0,0,0);
-    velocity.set(0,0,0);
-
-    timer = 0;
-    running = true;
-
-    ghostPositions = [];
-    replayIndex = 0;
-    recording = true;
-    ghostMesh.visible = false;
-}
-
-// ------------------------------------------------------------
-// MAIN LOOP
-// ------------------------------------------------------------
-function animate() {
-    requestAnimationFrame(animate);
-
-    // Timer
-    if (running) {
-        timer += 0.016;
-        timerText.textContent = timer.toFixed(3);
+      if (enemyY < 600) {
+        requestAnimationFrame(moveEnemy);
+      } else {
+        enemy.remove();
+      }
     }
 
-    // Car movement
-    let forward = new THREE.Vector3(
-        Math.sin(car.rotation.y),
-        0,
-        Math.cos(car.rotation.y)
-    );
+    moveEnemy();
+  }
 
-    if (keys["ArrowUp"]) velocity.add(forward.clone().multiplyScalar(accel));
-    if (keys["ArrowDown"]) velocity.add(forward.clone().multiplyScalar(-accel));
+  // Spawn enemies every second
+  setInterval(spawnEnemy, 1000);
 
-    if (keys["ArrowLeft"]) car.rotation.y += steering;
-    if (keys["ArrowRight"]) car.rotation.y -= steering;
-
-    velocity.clampLength(0, maxSpeed);
-    car.position.add(velocity);
-
-    // Ghost recording
-    if (recording) {
-        ghostPositions.push(car.position.clone());
-    } else {
-        if (ghostMesh.visible && replayIndex < ghostPositions.length) {
-            ghostMesh.position.copy(ghostPositions[replayIndex]);
-            replayIndex++;
-        }
+  // Move player car
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" && playerX > 0) {
+      playerX -= 20;
     }
-
-    renderer.render(scene, camera);
-}
-
-let keys = {};
-window.addEventListener("keydown", e => keys[e.key] = true);
-window.addEventListener("keyup", e => keys[e.key] = false);
-
-animate();
+    if (e.key === "ArrowRight" && playerX < 350) {
+      playerX += 20;
+    }
+    player.style.left = playerX + "px";
+  });
 </script>
 
 </body>
