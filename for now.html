@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>AI Mode Chess</title>
+<title>Chess vs AI</title>
 <style>
     body {
         background: #1e1e1e;
@@ -52,16 +52,8 @@
 const boardElement = document.getElementById("board");
 
 // Unicode chess pieces
-const pieces = {
-    white: {
-        king: "♔", queen: "♕", rook: "♖",
-        bishop: "♗", knight: "♘", pawn: "♙"
-    },
-    black: {
-        king: "♚", queen: "♛", rook: "♜",
-        bishop: "♝", knight: "♞", pawn: "♟"
-    }
-};
+const whitePieces = ["♔","♕","♖","♗","♘","♙"];
+const blackPieces = ["♚","♛","♜","♝","♞","♟"];
 
 // Initial board layout
 let board = [
@@ -76,6 +68,7 @@ let board = [
 ];
 
 let selected = null;
+let playerTurn = "white";
 
 function drawBoard() {
     boardElement.innerHTML = "";
@@ -93,20 +86,84 @@ function drawBoard() {
     }
 }
 
+function isWhite(piece) {
+    return whitePieces.includes(piece);
+}
+
+function isBlack(piece) {
+    return blackPieces.includes(piece);
+}
+
 function handleClick(r, c, square) {
-    if (!selected && board[r][c] !== "") {
+    if (playerTurn !== "white") return;
+
+    const piece = board[r][c];
+
+    if (!selected && piece !== "" && isWhite(piece)) {
         selected = { r, c };
         square.classList.add("selected");
     } else if (selected) {
         const from = selected;
-        const piece = board[from.r][from.c];
+        const movingPiece = board[from.r][from.c];
+
+        // Basic rule: can't capture own piece
+        if (isWhite(board[r][c])) {
+            selected = null;
+            drawBoard();
+            return;
+        }
 
         board[from.r][from.c] = "";
-        board[r][c] = piece;
+        board[r][c] = movingPiece;
 
         selected = null;
+        playerTurn = "black";
         drawBoard();
+
+        setTimeout(aiMove, 400);
     }
+}
+
+function aiMove() {
+    let moves = [];
+
+    // Collect all legal AI moves (very simple: any move to an empty square or white piece)
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const piece = board[r][c];
+            if (isBlack(piece)) {
+                // AI can move one square in any direction (simple demo)
+                const dirs = [
+                    [1,0],[-1,0],[0,1],[0,-1],
+                    [1,1],[1,-1],[-1,1],[-1,-1]
+                ];
+                for (let d of dirs) {
+                    let nr = r + d[0];
+                    let nc = c + d[1];
+                    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                        if (!isBlack(board[nr][nc])) {
+                            moves.push({from:{r,c}, to:{r:nr,c:nc}});
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (moves.length === 0) {
+        alert("AI has no moves!");
+        return;
+    }
+
+    // Pick random move
+    const move = moves[Math.floor(Math.random() * moves.length)];
+
+    const piece = board[move.from.r][move.from.c];
+    board[move.from.r][move.from.c] = "";
+    board[move.to.r][move.to.c] = piece;
+
+    playerTurn = "white";
+    drawBoard();
 }
 
 drawBoard();
