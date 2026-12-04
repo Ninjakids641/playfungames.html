@@ -1,135 +1,117 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Racing Game</title>
+<title>3D Racing Game</title>
 <style>
-    body { margin:0; overflow:hidden; background:#111; font-family:Arial; }
-    #ui {
-        position:absolute; top:0; left:0; width:100%; height:100%;
-        background:#000c; color:white; display:flex;
-        justify-content:center; align-items:center; flex-direction:column;
-    }
-    #garage {
-        width:600px; height:300px; background:#222; border:3px solid #555;
-        display:flex; justify-content:center; align-items:center;
-        margin-bottom:20px;
-    }
-    #garageCar {
-        width:200px; height:100px; background:red; border-radius:10px;
-    }
-    button { padding:10px 20px; margin:5px; font-size:18px; }
+    body { margin:0; overflow:hidden; background:#000; }
 </style>
 </head>
 <body>
 
-<canvas id="game"></canvas>
-
-<div id="ui">
-    <div id="garage">
-        <div id="garageCar"></div>
-    </div>
-
-    <label>Car Color:</label>
-    <input type="color" id="carColor" value="#ff0000">
-
-    <label>Speed Tune:</label>
-    <input type="range" id="speedTune" min="2" max="10" value="5">
-
-    <button onclick="startGame('city')">Start – City Map</button>
-    <button onclick="startGame('desert')">Start – Desert Map</button>
-    <button onclick="startGame('forest')">Start – Forest Map</button>
-</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+// --- BASIC THREE.JS SETUP ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// --- LIGHTING ---
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(10, 20, 10);
+scene.add(light);
+
+const ambient = new THREE.AmbientLight(0x404040);
+scene.add(ambient);
+
+// --- CAR MODEL (simple but 3D) ---
+const car = new THREE.Group();
+
+// Car body
+const bodyGeo = new THREE.BoxGeometry(2, 0.5, 4);
+const bodyMat = new THREE.MeshStandardMaterial({color: 0xff0000});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.5;
+car.add(body);
+
+// Wheels
+function makeWheel(x, y, z) {
+    const geo = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 16);
+    const mat = new THREE.MeshStandardMaterial({color: 0x111111});
+    const wheel = new THREE.Mesh(geo, mat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, y, z);
+    return wheel;
+}
+
+car.add(makeWheel(1.2, 0.2, 1.5));
+car.add(makeWheel(-1.2, 0.2, 1.5));
+car.add(makeWheel(1.2, 0.2, -1.5));
+car.add(makeWheel(-1.2, 0.2, -1.5));
+
+scene.add(car);
+
+// --- TRACK ---
+const trackGeo = new THREE.PlaneGeometry(200, 200);
+const trackMat = new THREE.MeshStandardMaterial({color: 0x303030});
+const track = new THREE.Mesh(trackGeo, trackMat);
+track.rotation.x = -Math.PI / 2;
+scene.add(track);
+
+// --- CAMERA POSITION ---
+camera.position.set(0, 5, -10);
+camera.lookAt(car.position);
+
+// --- MOVEMENT VARIABLES ---
+let speed = 0;
+let maxSpeed = 0.3;
+let turnSpeed = 0.04;
 
 let keys = {};
 document.addEventListener("keydown", e => keys[e.key] = true);
 document.addEventListener("keyup", e => keys[e.key] = false);
 
-let car = {
-    x: canvas.width/2,
-    y: canvas.height/2,
-    angle: 0,
-    speed: 0,
-    maxSpeed: 5,
-    color: "#ff0000"
-};
+// --- GAME LOOP ---
+function animate() {
+    requestAnimationFrame(animate);
 
-let mapType = "city";
+    // Acceleration
+    if (keys["w"]) speed = Math.min(speed + 0.01, maxSpeed);
+    if (keys["s"]) speed = Math.max(speed - 0.01, -maxSpeed/2);
 
-function startGame(map) {
-    mapType = map;
-    car.color = document.getElementById("carColor").value;
-    car.maxSpeed = document.getElementById("speedTune").value;
-    document.getElementById("garageCar").style.background = car.color;
-    document.getElementById("ui").style.display = "none";
-    loop();
+    // Turning
+    if (keys["a"]) car.rotation.y += turnSpeed * (speed / maxSpeed);
+    if (keys["d"]) car.rotation.y -= turnSpeed * (speed / maxSpeed);
+
+    // Friction
+    speed *= 0.98;
+
+    // Move car
+    car.position.x += Math.sin(car.rotation.y) * speed;
+    car.position.z += Math.cos(car.rotation.y) * speed;
+
+    // Camera follow
+    camera.position.x = car.position.x - Math.sin(car.rotation.y) * 10;
+    camera.position.z = car.position.z - Math.cos(car.rotation.y) * 10;
+    camera.position.y = car.position.y + 5;
+    camera.lookAt(car.position);
+
+    renderer.render(scene, camera);
 }
 
-function drawMap() {
-    if (mapType === "city") {
-        ctx.fillStyle = "#333";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle = "#555";
-        ctx.fillRect(200,0,200,canvas.height);
-    }
-    if (mapType === "desert") {
-        ctx.fillStyle = "#c9a34e";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle = "#b38b3c";
-        ctx.fillRect(300,0,300,canvas.height);
-    }
-    if (mapType === "forest") {
-        ctx.fillStyle = "#0a3";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle = "#062";
-        ctx.fillRect(150,0,250,canvas.height);
-    }
-}
+animate();
 
-function drawCar() {
-    ctx.save();
-    ctx.translate(car.x, car.y);
-    ctx.rotate(car.angle);
-    ctx.fillStyle = car.color;
-    ctx.fillRect(-25, -15, 50, 30);
-    ctx.restore();
-}
-
-function updateCar() {
-    // acceleration
-    if (keys["w"]) car.speed = Math.min(car.speed + 0.2, car.maxSpeed);
-    if (keys["s"]) car.speed = Math.max(car.speed - 0.2, -car.maxSpeed/2);
-
-    // drifting physics
-    if (keys["a"]) car.angle -= 0.05 * (car.speed / car.maxSpeed);
-    if (keys["d"]) car.angle += 0.05 * (car.speed / car.maxSpeed);
-
-    // friction
-    car.speed *= 0.95;
-
-    // movement
-    car.x += Math.cos(car.angle) * car.speed;
-    car.y += Math.sin(car.angle) * car.speed;
-
-    // wrap edges
-    if (car.x < 0) car.x = canvas.width;
-    if (car.x > canvas.width) car.x = 0;
-    if (car.y < 0) car.y = canvas.height;
-    if (car.y > canvas.height) car.y = 0;
-}
-
-function loop() {
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    drawMap();
-    updateCar();
-    drawCar();
-    requestAnimationFrame(loop);
-}
+// --- RESIZE HANDLER ---
+window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
 </script>
 
 </body>
