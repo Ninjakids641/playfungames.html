@@ -71,11 +71,12 @@
 <script>
   const game = document.getElementById("game");
   const player = document.getElementById("player");
+
   let playerX = 175;
   let speed = 6;
   let gameRunning = true;
 
-  /* RESET GAME */
+  /* RESET GAME WITHOUT RELOAD */
   function resetGame() {
     gameRunning = false;
 
@@ -86,10 +87,10 @@
     playerX = 175;
     player.style.left = playerX + "px";
 
-    // Restart game after short pause
+    // Restart game after a tiny delay
     setTimeout(() => {
       gameRunning = true;
-    }, 300);
+    }, 200);
   }
 
   /* Road stripes */
@@ -102,6 +103,7 @@
     game.appendChild(stripe);
 
     let y = -40;
+
     function moveStripe() {
       if (!gameRunning) return;
 
@@ -114,8 +116,10 @@
         stripe.remove();
       }
     }
+
     moveStripe();
   }
+
   setInterval(createStripe, 150);
 
   /* Enemy cars */
