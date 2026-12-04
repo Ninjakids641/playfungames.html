@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Racing Game</title>
+<style>
+    body { margin:0; overflow:hidden; background:#111; font-family:Arial; }
+    #ui {
+        position:absolute; top:0; left:0; width:100%; height:100%;
+        background:#000c; color:white; display:flex;
+        justify-content:center; align-items:center; flex-direction:column;
+    }
+    #garage {
+        width:600px; height:300px; background:#222; border:3px solid #555;
+        display:flex; justify-content:center; align-items:center;
+        margin-bottom:20px;
+    }
+    #garageCar {
+        width:200px; height:100px; background:red; border-radius:10px;
+    }
+    button { padding:10px 20px; margin:5px; font-size:18px; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui">
+    <div id="garage">
+        <div id="garageCar"></div>
+    </div>
+
+    <label>Car Color:</label>
+    <input type="color" id="carColor" value="#ff0000">
+
+    <label>Speed Tune:</label>
+    <input type="range" id="speedTune" min="2" max="10" value="5">
+
+    <button onclick="startGame('city')">Start – City Map</button>
+    <button onclick="startGame('desert')">Start – Desert Map</button>
+    <button onclick="startGame('forest')">Start – Forest Map</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+let car = {
+    x: canvas.width/2,
+    y: canvas.height/2,
+    angle: 0,
+    speed: 0,
+    maxSpeed: 5,
+    color: "#ff0000"
+};
+
+let mapType = "city";
+
+function startGame(map) {
+    mapType = map;
+    car.color = document.getElementById("carColor").value;
+    car.maxSpeed = document.getElementById("speedTune").value;
+    document.getElementById("garageCar").style.background = car.color;
+    document.getElementById("ui").style.display = "none";
+    loop();
+}
+
+function drawMap() {
+    if (mapType === "city") {
+        ctx.fillStyle = "#333";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#555";
+        ctx.fillRect(200,0,200,canvas.height);
+    }
+    if (mapType === "desert") {
+        ctx.fillStyle = "#c9a34e";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#b38b3c";
+        ctx.fillRect(300,0,300,canvas.height);
+    }
+    if (mapType === "forest") {
+        ctx.fillStyle = "#0a3";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#062";
+        ctx.fillRect(150,0,250,canvas.height);
+    }
+}
+
+function drawCar() {
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle);
+    ctx.fillStyle = car.color;
+    ctx.fillRect(-25, -15, 50, 30);
+    ctx.restore();
+}
+
+function updateCar() {
+    // acceleration
+    if (keys["w"]) car.speed = Math.min(car.speed + 0.2, car.maxSpeed);
+    if (keys["s"]) car.speed = Math.max(car.speed - 0.2, -car.maxSpeed/2);
+
+    // drifting physics
+    if (keys["a"]) car.angle -= 0.05 * (car.speed / car.maxSpeed);
+    if (keys["d"]) car.angle += 0.05 * (car.speed / car.maxSpeed);
+
+    // friction
+    car.speed *= 0.95;
+
+    // movement
+    car.x += Math.cos(car.angle) * car.speed;
+    car.y += Math.sin(car.angle) * car.speed;
+
+    // wrap edges
+    if (car.x < 0) car.x = canvas.width;
+    if (car.x > canvas.width) car.x = 0;
+    if (car.y < 0) car.y = canvas.height;
+    if (car.y > canvas.height) car.y = 0;
+}
+
+function loop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawMap();
+    updateCar();
+    drawCar();
+    requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
