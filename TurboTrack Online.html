@@ -1,197 +1,199 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>3D Racing Game</title>
+<title>PolyTrack HTML Prototype</title>
 <style>
-    body { margin:0; overflow:hidden; background:#000; }
-
-    /* MENU */
-    #menu {
-        position: absolute;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: rgba(0,0,0,0.85);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        color: white;
-        font-family: Arial;
-        z-index: 10;
-    }
-
-    #menuBox {
-        background: #222;
-        padding: 30px;
-        border-radius: 10px;
-        text-align: center;
-        width: 300px;
-    }
-
-    #menuBox input, #menuBox select, #menuBox button {
-        width: 100%;
-        margin-top: 10px;
-        padding: 10px;
-        font-size: 16px;
+    body { margin:0; overflow:hidden; background:#87CEEB; }
+    #ui {
+        position:absolute; top:10px; left:10px;
+        font-family:Arial; font-size:20px; color:white;
+        background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;
     }
 </style>
 </head>
 <body>
 
-<!-- MENU UI -->
-<div id="menu">
-    <div id="menuBox">
-        <h1>3D Racing Game</h1>
-
-        <label>Car Color:</label>
-        <input type="color" id="carColor" value="#ff0000">
-
-        <label>Car Speed:</label>
-        <input type="range" id="carSpeed" min="0.2" max="1" step="0.1" value="0.3">
-
-        <label>Camera View:</label>
-        <select id="cameraMode">
-            <option value="follow">Follow Camera</option>
-            <option value="top">Top‑Down Camera</option>
-        </select>
-
-        <button id="startBtn">Start Game</button>
-    </div>
+<div id="ui">
+    Time: <span id="timer">0.000</span><br>
+    [1] Straight | [2] Ramp | [3] Curve<br>
+    Click to place pieces — R to rotate — Space to reset car
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
-// --- BASIC THREE.JS SETUP ---
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x202020);
-
-const camera = new THREE.PerspectiveCamera(
-    75,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    1000
-);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth, window.innerHeight);
+// ------------------------------------------------------------
+// BASIC THREE.JS SETUP
+// ------------------------------------------------------------
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 
-// --- LIGHTING ---
-const light = new THREE.DirectionalLight(0xffffff, 1);
-light.position.set(10, 20, 10);
+camera.position.set(0, 10, 20);
+camera.lookAt(0,0,0);
+
+// ------------------------------------------------------------
+// LIGHTING
+// ------------------------------------------------------------
+let light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(10,20,10);
 scene.add(light);
 
-const ambient = new THREE.AmbientLight(0x404040);
-scene.add(ambient);
-
-// --- CAR MODEL ---
-const car = new THREE.Group();
-
-// Car body
-const bodyGeo = new THREE.BoxGeometry(2, 0.5, 4);
-const bodyMat = new THREE.MeshStandardMaterial({color: 0xff0000});
-const body = new THREE.Mesh(bodyGeo, bodyMat);
-body.position.y = 0.5;
-car.add(body);
-
-// Wheels
-function makeWheel(x, y, z) {
-    const geo = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 16);
-    const mat = new THREE.MeshStandardMaterial({color: 0x111111});
-    const wheel = new THREE.Mesh(geo, mat);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(x, y, z);
-    return wheel;
-}
-
-car.add(makeWheel(1.2, 0.2, 1.5));
-car.add(makeWheel(-1.2, 0.2, 1.5));
-car.add(makeWheel(1.2, 0.2, -1.5));
-car.add(makeWheel(-1.2, 0.2, -1.5));
-
+// ------------------------------------------------------------
+// LOW-POLY CAR
+// ------------------------------------------------------------
+let car = new THREE.Mesh(
+    new THREE.BoxGeometry(2,1,4),
+    new THREE.MeshLambertMaterial({color:0xff3333})
+);
+car.position.y = 1;
 scene.add(car);
 
-// --- TRACK ---
-const trackGeo = new THREE.PlaneGeometry(200, 200);
-const trackMat = new THREE.MeshStandardMaterial({color: 0x303030});
-const track = new THREE.Mesh(trackGeo, trackMat);
-track.rotation.x = -Math.PI / 2;
-scene.add(track);
+let velocity = new THREE.Vector3();
+let maxSpeed = 0.5;
+let accel = 0.02;
+let steering = 0.04;
 
-// --- CAMERA POSITION ---
-camera.position.set(0, 5, -10);
-camera.lookAt(car.position);
+// ------------------------------------------------------------
+// TRACK PIECES
+// ------------------------------------------------------------
+let selectedPiece = 0;
+let rotationY = 0;
 
-// --- MOVEMENT VARIABLES ---
-let speed = 0;
-let maxSpeed = 0.3;
-let turnSpeed = 0.04;
+const pieceTypes = [
+    new THREE.BoxGeometry(10,1,4), // straight
+    new THREE.BoxGeometry(10,1,4), // ramp (we rotate later)
+    new THREE.BoxGeometry(6,1,6)   // curve
+];
 
-let cameraMode = "follow";
+function placePiece(x,z) {
+    let mesh = new THREE.Mesh(
+        pieceTypes[selectedPiece],
+        new THREE.MeshLambertMaterial({color:0xdddddd})
+    );
+    mesh.position.set(x,0,z);
+    mesh.rotation.y = rotationY;
 
-let keys = {};
-document.addEventListener("keydown", e => keys[e.key] = true);
-document.addEventListener("keyup", e => keys[e.key] = false);
+    if (selectedPiece === 1) mesh.rotation.x = -Math.PI/6; // ramp tilt
 
-// --- MENU LOGIC ---
-document.getElementById("startBtn").onclick = () => {
-    // Apply car color
-    const color = document.getElementById("carColor").value;
-    body.material.color.set(color);
+    scene.add(mesh);
+}
 
-    // Apply speed
-    maxSpeed = parseFloat(document.getElementById("carSpeed").value);
+// ------------------------------------------------------------
+// TIMER + GHOST
+// ------------------------------------------------------------
+let timer = 0;
+let running = true;
+let timerText = document.getElementById("timer");
 
-    // Apply camera mode
-    cameraMode = document.getElementById("cameraMode").value;
+let ghostPositions = [];
+let ghostMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2,1,4),
+    new THREE.MeshLambertMaterial({color:0x00ffff, transparent:true, opacity:0.4})
+);
+ghostMesh.visible = false;
+scene.add(ghostMesh);
 
-    // Hide menu
-    document.getElementById("menu").style.display = "none";
-};
+let replayIndex = 0;
+let recording = true;
 
-// --- GAME LOOP ---
+// ------------------------------------------------------------
+// INPUT HANDLING
+// ------------------------------------------------------------
+window.addEventListener("keydown", e => {
+    if (e.key === "1") selectedPiece = 0;
+    if (e.key === "2") selectedPiece = 1;
+    if (e.key === "3") selectedPiece = 2;
+
+    if (e.key === "r") rotationY += Math.PI/2;
+
+    if (e.key === " ") resetCar();
+});
+
+window.addEventListener("mousedown", e => {
+    let mouse = new THREE.Vector2(
+        (e.clientX / innerWidth) * 2 - 1,
+        -(e.clientY / innerHeight) * 2 + 1
+    );
+
+    let ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, camera);
+
+    let plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+    let point = new THREE.Vector3();
+    ray.ray.intersectPlane(plane, point);
+
+    let gx = Math.round(point.x / 2) * 2;
+    let gz = Math.round(point.z / 2) * 2;
+
+    placePiece(gx, gz);
+});
+
+// ------------------------------------------------------------
+// RESET CAR
+// ------------------------------------------------------------
+function resetCar() {
+    car.position.set(0,1,0);
+    car.rotation.set(0,0,0);
+    velocity.set(0,0,0);
+
+    timer = 0;
+    running = true;
+
+    ghostPositions = [];
+    replayIndex = 0;
+    recording = true;
+    ghostMesh.visible = false;
+}
+
+// ------------------------------------------------------------
+// MAIN LOOP
+// ------------------------------------------------------------
 function animate() {
     requestAnimationFrame(animate);
 
-    // Acceleration
-    if (keys["w"]) speed = Math.min(speed + 0.01, maxSpeed);
-    if (keys["s"]) speed = Math.max(speed - 0.01, -maxSpeed/2);
-
-    // Turning
-    if (keys["a"]) car.rotation.y += turnSpeed * (speed / maxSpeed);
-    if (keys["d"]) car.rotation.y -= turnSpeed * (speed / maxSpeed);
-
-    // Friction
-    speed *= 0.98;
-
-    // Move car
-    car.position.x += Math.sin(car.rotation.y) * speed;
-    car.position.z += Math.cos(car.rotation.y) * speed;
-
-    // CAMERA MODES
-    if (cameraMode === "follow") {
-        camera.position.x = car.position.x - Math.sin(car.rotation.y) * 10;
-        camera.position.z = car.position.z - Math.cos(car.rotation.y) * 10;
-        camera.position.y = car.position.y + 5;
-        camera.lookAt(car.position);
+    // Timer
+    if (running) {
+        timer += 0.016;
+        timerText.textContent = timer.toFixed(3);
     }
 
-    if (cameraMode === "top") {
-        camera.position.set(car.position.x, car.position.y + 30, car.position.z);
-        camera.lookAt(car.position);
+    // Car movement
+    let forward = new THREE.Vector3(
+        Math.sin(car.rotation.y),
+        0,
+        Math.cos(car.rotation.y)
+    );
+
+    if (keys["ArrowUp"]) velocity.add(forward.clone().multiplyScalar(accel));
+    if (keys["ArrowDown"]) velocity.add(forward.clone().multiplyScalar(-accel));
+
+    if (keys["ArrowLeft"]) car.rotation.y += steering;
+    if (keys["ArrowRight"]) car.rotation.y -= steering;
+
+    velocity.clampLength(0, maxSpeed);
+    car.position.add(velocity);
+
+    // Ghost recording
+    if (recording) {
+        ghostPositions.push(car.position.clone());
+    } else {
+        if (ghostMesh.visible && replayIndex < ghostPositions.length) {
+            ghostMesh.position.copy(ghostPositions[replayIndex]);
+            replayIndex++;
+        }
     }
 
     renderer.render(scene, camera);
 }
 
-animate();
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
 
-// --- RESIZE HANDLER ---
-window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth/window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-});
+animate();
 </script>
 
 </body>
