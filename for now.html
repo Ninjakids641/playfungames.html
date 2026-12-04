@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Mode Chess</title>
+<style>
+    body {
+        background: #1e1e1e;
+        color: white;
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        padding-top: 40px;
+    }
+
+    #board {
+        display: grid;
+        grid-template-columns: repeat(8, 70px);
+        grid-template-rows: repeat(8, 70px);
+        border: 4px solid #444;
+        box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+
+    .square {
+        width: 70px;
+        height: 70px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 42px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .light { background: #f0d9b5; }
+    .dark { background: #b58863; }
+
+    .square:hover {
+        outline: 3px solid yellow;
+    }
+
+    .selected {
+        outline: 3px solid cyan;
+    }
+</style>
+</head>
+<body>
+
+<div id="board"></div>
+
+<script>
+const boardElement = document.getElementById("board");
+
+// Unicode chess pieces
+const pieces = {
+    white: {
+        king: "♔", queen: "♕", rook: "♖",
+        bishop: "♗", knight: "♘", pawn: "♙"
+    },
+    black: {
+        king: "♚", queen: "♛", rook: "♜",
+        bishop: "♝", knight: "♞", pawn: "♟"
+    }
+};
+
+// Initial board layout
+let board = [
+    ["♜","♞","♝","♛","♚","♝","♞","♜"],
+    ["♟","♟","♟","♟","♟","♟","♟","♟"],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["♙","♙","♙","♙","♙","♙","♙","♙"],
+    ["♖","♘","♗","♕","♔","♗","♘","♖"]
+];
+
+let selected = null;
+
+function drawBoard() {
+    boardElement.innerHTML = "";
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const square = document.createElement("div");
+            square.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+            square.dataset.row = r;
+            square.dataset.col = c;
+            square.textContent = board[r][c];
+
+            square.addEventListener("click", () => handleClick(r, c, square));
+            boardElement.appendChild(square);
+        }
+    }
+}
+
+function handleClick(r, c, square) {
+    if (!selected && board[r][c] !== "") {
+        selected = { r, c };
+        square.classList.add("selected");
+    } else if (selected) {
+        const from = selected;
+        const piece = board[from.r][from.c];
+
+        board[from.r][from.c] = "";
+        board[r][c] = piece;
+
+        selected = null;
+        drawBoard();
+    }
+}
+
+drawBoard();
+</script>
+
+</body>
+</html>
